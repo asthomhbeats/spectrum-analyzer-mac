@@ -1,0 +1,42 @@
+name: Compilar plugin para Mac
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  mac:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compilar (Intel, macOS 10.15 o superior)
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel 3
+
+      - name: Firmar y empaquetar
+        run: |
+          A=build/SpectrumAnalyzer_artefacts/Release
+          mkdir out
+          for p in "$A/VST3/Spectrum Analyzer.vst3" "$A/AU/Spectrum Analyzer.component"; do
+            codesign --force --deep --sign - "$p"
+            ditto "$p" "out/$(basename "$p")"
+          done
+          lipo -info "out/Spectrum Analyzer.vst3/Contents/MacOS/Spectrum Analyzer"
+          (cd out && ditto -c -k --keepParent "Spectrum Analyzer.vst3" ../SpectrumAnalyzer-VST3.zip)
+          (cd out && ditto -c -k --keepParent "Spectrum Analyzer.component" ../SpectrumAnalyzer-AU.zip)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SpectrumAnalyzer-Mac
+          path: SpectrumAnalyzer-*.zip
+
+      # va despues de subir los archivos: si falla, igual se pueden descargar
+      - name: Validar el VST3 con pluginval
+        run: |
+          curl -sSLo pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          unzip -q pv.zip
+          ./pluginval.app/Contents/MacOS/pluginval --strictness-level 5 --validate "$PWD/out/Spectrum Analyzer.vst3"
