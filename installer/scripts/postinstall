@@ -1,0 +1,8 @@
+#!/bin/sh
+# quita la cuarentena de lo instalado y refresca la lista de Audio Units
+for p in "/Library/Audio/Plug-Ins/VST3/Spectrum Analyzer.vst3" \
+         "/Library/Audio/Plug-Ins/Components/Spectrum Analyzer.component"; do
+    [ -e "$p" ] && xattr -dr com.apple.quarantine "$p" 2>/dev/null
+done
+killall -9 AudioComponentRegistrar 2>/dev/null
+exit 0
