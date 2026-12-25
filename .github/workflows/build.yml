@@ -7,7 +7,7 @@ on:
 
 jobs:
   mac:
-    runs-on: macos-15   # compila para Intel (ver CMAKE_OSX_ARCHITECTURES)
+    runs-on: macos-26   # compila para Intel (ver CMAKE_OSX_ARCHITECTURES)
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
